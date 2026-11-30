@@ -13,17 +13,17 @@ A very simple Telegram Bot which will update ongoing matches of [Fotmob](https:/
 ### Host on Heroku
 Just press the below button to deploy to [heroku](https://heroku.com).
 
-[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/AbirHasan2005/Forward-Client)
+[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/AbirHasan2005/Fotmob-Updates-Bot)
 
 ### Host on Replit
 Just press below button to host on [replit](https://replit.com).
 
-[![replit](https://www.vectorlogo.zone/logos/replit/replit-ar21.svg)](https://replit.com/github/AbirHasan2005/Fotmob-Bot)
+[![replit](https://www.vectorlogo.zone/logos/replit/replit-ar21.svg)](https://replit.com/github/AbirHasan2005/Fotmob-Updates-Bot)
 
 ### Host Locally (Linux)
 ```shell
-git clone https://github.com/AbirHasan2005/Fotmob-Bot.git
-cd Fotmob-Bot
+git clone https://github.com/AbirHasan2005/Fotmob-Updates-Bot.git
+cd Fotmob-Updates-Bot
 pip3 install -r requirements.txt
 ```
 Now set your configs in `sample_configs.env` and rename to `configs.env`
