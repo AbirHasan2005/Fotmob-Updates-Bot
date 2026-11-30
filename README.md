@@ -9,21 +9,22 @@ A very simple Telegram Bot which will update ongoing matches of [Fotmob](https:/
 - `API_HASH` - Get this from [@TeleORG_Bot](https://t.me/TeleORG_Bot)
 - `BOT_TOKEN` - Get this from [@BotFather](https://t.me/BotFather)
 - `STATUS_UPDATE_CHANNEL_ID` - A Telegram Channel ID where bot will send updates or matches.
+- `LEAGUE_IDS` - (Optional) Comma separated [Fotmob](https://www.fotmob.com/) league ids to post, for example `55` for Serie A or `47,55` for Premier League and Serie A. The id is in the league page URL (`fotmob.com/leagues/55/...`). Leave empty to post all leagues.
 
 ### Host on Heroku
 Just press the below button to deploy to [heroku](https://heroku.com).
 
-[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/AbirHasan2005/Forward-Client)
+[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/AbirHasan2005/Fotmob-Updates-Bot)
 
 ### Host on Replit
 Just press below button to host on [replit](https://replit.com).
 
-[![replit](https://www.vectorlogo.zone/logos/replit/replit-ar21.svg)](https://replit.com/github/AbirHasan2005/Fotmob-Bot)
+[![replit](https://www.vectorlogo.zone/logos/replit/replit-ar21.svg)](https://replit.com/github/AbirHasan2005/Fotmob-Updates-Bot)
 
 ### Host Locally (Linux)
 ```shell
-git clone https://github.com/AbirHasan2005/Fotmob-Bot.git
-cd Fotmob-Bot
+git clone https://github.com/AbirHasan2005/Fotmob-Updates-Bot.git
+cd Fotmob-Updates-Bot
 pip3 install -r requirements.txt
 ```
 Now set your configs in `sample_configs.env` and rename to `configs.env`

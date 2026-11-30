@@ -18,7 +18,7 @@ async def SendMessage(bot: Client, text, updates_channel_id):
     except FloodWait as e:
         print(f"Sleep of {e.x} required by FloodWait ...")
         await asyncio.sleep(e.x)
-        return SendMessage(bot, text, updates_channel_id)
+        return await SendMessage(bot, text, updates_channel_id)
 
 
 async def EditMessage(editable: Message, text):
