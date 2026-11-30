@@ -9,6 +9,7 @@ A very simple Telegram Bot which will update ongoing matches of [Fotmob](https:/
 - `API_HASH` - Get this from [@TeleORG_Bot](https://t.me/TeleORG_Bot)
 - `BOT_TOKEN` - Get this from [@BotFather](https://t.me/BotFather)
 - `STATUS_UPDATE_CHANNEL_ID` - A Telegram Channel ID where bot will send updates or matches.
+- `LEAGUE_IDS` - (Optional) Comma separated [Fotmob](https://www.fotmob.com/) league ids to post, for example `55` for Serie A or `47,55` for Premier League and Serie A. The id is in the league page URL (`fotmob.com/leagues/55/...`). Leave empty to post all leagues.
 
 ### Host on Heroku
 Just press the below button to deploy to [heroku](https://heroku.com).
