@@ -5,6 +5,7 @@ import asyncio
 import datetime
 from pyrogram import Client
 from pyrogram.types import Message
+from configs import Config
 from core.send_msg import SendMessage, EditMessage
 
 MessagesDB = {}
@@ -80,6 +81,8 @@ async def GetLiveStatus(bot: Client, updates_channel_id: int):
                 continue
             print("Loading Data ...")
             for league in data.get("leagues", []):
+                if Config.LEAGUE_IDS and league.get("id") not in Config.LEAGUE_IDS:
+                    continue
                 for match in league.get("matches", []):
                     try:
                         await HandleMatch(bot, league.get("name", ""), match, updates_channel_id)
