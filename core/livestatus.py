@@ -9,65 +9,81 @@ from core.send_msg import SendMessage, EditMessage
 
 MessagesDB = {}
 
+API_URL = "https://www.fotmob.com/api/data/matches"
+
 
 async def GetData(date: str):
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f"https://www.fotmob.com/matches?date={date}") as resp:
-            data = await resp.json()
-            return data
+    async with aiohttp.ClientSession(headers={"User-Agent": "Mozilla/5.0"}) as session:
+        async with session.get(API_URL, params={"date": date, "timezone": "UTC"}) as resp:
+            resp.raise_for_status()
+            return await resp.json(content_type=None)
+
+
+def BuildText(league_name: str, match: dict, status: str, reason: str = ""):
+    status_data = match.get("status", {})
+    score = status_data.get("scoreStr", "")
+    if score == "":
+        score = f"{match['home'].get('score', 0)} - {match['away'].get('score', 0)}"
+    teams = f"**Teams:** `{match['home']['name']}`  __VS__  `{match['away']['name']}`\n\n"
+    head = f"**League Name:** `{league_name}`\n\n" \
+           f"**Match Date:** `{match.get('time', '')}`\n\n"
+    if status == "Started":
+        live_time = status_data.get("liveTime", {}).get("long", "")
+        return head + \
+            f"**Match Status:** `{status}`\n\n" \
+            f"**Time Passed:** `{live_time}`\n\n" + \
+            teams + f"**Score:** `{score}`"
+    if status == "Cancelled":
+        status = f"{status}\n\n**Reason:** `{reason}`\n\n"
+    else:
+        status = f"`{status}`"
+    return head + f"**Match Status:** {status}\n\n" + teams + f"**Score:** `{score}`"
+
+
+async def HandleMatch(bot: Client, league_name: str, match: dict, updates_channel_id: int):
+    status_data = match.get("status", {})
+    match_id = match["id"]
+    # Decide the state from this match only. Values must not carry over from the previous match.
+    if status_data.get("cancelled", False):
+        status = "Cancelled"
+    elif status_data.get("finished", True):
+        status = "Finished"
+    elif status_data.get("started", False) and status_data.get("ongoing", False):
+        status = "Started"
+    else:
+        return
+    if status == "Started":
+        text = BuildText(league_name, match, status)
+        if MessagesDB.get(match_id) is None:
+            MessagesDB[match_id] = await SendMessage(bot, text, updates_channel_id)
+            print("Sleeping 5s ...")
+            await asyncio.sleep(5)
+        else:
+            await EditMessage(MessagesDB[match_id], text)
+    elif MessagesDB.get(match_id) is not None:
+        reason = status_data.get("reason", {}).get("long", "")
+        await EditMessage(MessagesDB[match_id], BuildText(league_name, match, status, reason))
+        # The match is over, so stop editing it every minute.
+        MessagesDB.pop(match_id, None)
 
 
 async def GetLiveStatus(bot: Client, updates_channel_id: int):
-    running = False
-    status = ""
-    reason = ""
     while True:
         print("Getting Data ...")
-        data = await GetData(str(datetime.datetime.now().date()).replace('-', ''))
-        for i in range(len(data["leagues"])):
+        now = datetime.datetime.utcnow()
+        # Yesterday as well, so a match that runs past midnight UTC still gets its final update.
+        for date in (now - datetime.timedelta(days=1), now):
+            try:
+                data = await GetData(date.strftime("%Y%m%d"))
+            except Exception as e:
+                print(f"Failed to get data: {e!r}")
+                continue
             print("Loading Data ...")
-            for x in range(len(data["leagues"][i]["matches"])):
-                leagueName = data["leagues"][i]["name"]
-                firstMatchTime = data["leagues"][i]["matches"][x]["time"]
-                finished = data["leagues"][i]["matches"][x]["status"].get("finished", True)
-                started = data["leagues"][i]["matches"][x]["status"].get("started", False)
-                cancelled = data["leagues"][i]["matches"][x]["status"].get("cancelled", False)
-                ongoing = data["leagues"][i]["matches"][x]["status"].get("ongoing", False)
-                score = data["leagues"][i]["matches"][x]["status"].get("scoreStr", "")
-                if score == "":
-                    score = f"{data['leagues'][i]['matches'][x]['home']['score']} - {data['leagues'][i]['matches'][x]['away']['score']}"
-                if (finished is False) and (started is True) and (cancelled is False) and (ongoing is True):
-                    running, status = True, "Started"
-                elif finished is True:
-                    running, status = False, "Finished"
-                elif cancelled is True:
-                    running, status, reason = False, "Cancelled", data["leagues"][i]["matches"][x]["status"].get("reason", {}).get("long", "")
-                if (running is True) and (finished is False) and (ongoing is True):
-                    liveTime = data["leagues"][i]["matches"][x]["status"].get("liveTime", {}).get("long", "")
-                    text = f"**League Name:** `{leagueName}`\n\n" \
-                           f"**Match Date:** `{firstMatchTime}`\n\n" \
-                           f"**Match Status:** `{status}`\n\n" \
-                           f"**Time Passed:** `{liveTime}`\n\n" \
-                           f"**Teams:** `{data['leagues'][i]['matches'][x]['home']['name']}`  __VS__  `{data['leagues'][i]['matches'][x]['away']['name']}`\n\n" \
-                           f"**Score:** `{score}`"
-                    if MessagesDB.get(data["leagues"][i]["matches"][x]["id"], None) is None:
-                        message = await SendMessage(bot, text, updates_channel_id)
-                        MessagesDB[data["leagues"][i]["matches"][x]["id"]] = message
-                        print("Sleeping 5s ...")
-                        await asyncio.sleep(5)
-                    else:
-                        editable: Message = MessagesDB[data["leagues"][i]["matches"][x]["id"]]
-                        await EditMessage(editable, text)
-                elif running is False:
-                    if MessagesDB.get(data["leagues"][i]["matches"][x]["id"], None) is not None:
-                        status_reason = f"{status}\n\n" \
-                                        f"**Reason:** `{reason}`\n\n"
-                        text = f"**League Name:** `{leagueName}`\n\n" \
-                               f"**Match Date:** `{firstMatchTime}`\n\n" \
-                               f"**Match Status:** `{status if (status == 'Finished') else status_reason}`\n\n" \
-                               f"**Teams:** `{data['leagues'][i]['matches'][x]['home']['name']}`  __VS__  `{data['leagues'][i]['matches'][x]['away']['name']}`\n\n" \
-                               f"**Score:** `{score}`"
-                        editable: Message = MessagesDB[data["leagues"][i]["matches"][x]["id"]]
-                        await EditMessage(editable, text)
+            for league in data.get("leagues", []):
+                for match in league.get("matches", []):
+                    try:
+                        await HandleMatch(bot, league.get("name", ""), match, updates_channel_id)
+                    except Exception as e:
+                        print(f"Failed to update match {match.get('id')}: {e!r}")
         print("Sleeping 60s ...")
         await asyncio.sleep(60)
